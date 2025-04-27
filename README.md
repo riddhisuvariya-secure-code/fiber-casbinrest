@@ -1,24 +1,34 @@
-# Casbin RESTful Adapter on Fiber Web Framework
+# Fiber Casbin REST 🛡️
 
-Casbin RESTful adapter for Casbin [https://github.com/casbin/casbin](https://github.com/casbin/casbin)
-
-[![Build Status](http://img.shields.io/travis/prongbang/fiber-casbinrest.svg)](https://travis-ci.org/prongbang/fiber-casbinrest)
 [![Codecov](https://img.shields.io/codecov/c/github/prongbang/fiber-casbinrest.svg)](https://codecov.io/gh/prongbang/fiber-casbinrest)
 [![Go Report Card](https://goreportcard.com/badge/github.com/prongbang/fiber-casbinrest)](https://goreportcard.com/report/github.com/prongbang/fiber-casbinrest)
+[![Go Reference](https://pkg.go.dev/badge/github.com/prongbang/fiber-casbinrest.svg)](https://pkg.go.dev/github.com/prongbang/fiber-casbinrest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/prongbang)
+> RESTful adapter for [Casbin](https://github.com/casbin/casbin) on [Fiber](https://github.com/gofiber/fiber) web framework. Simplify your authorization with powerful and flexible access control.
 
-## Install
+## ✨ Features
 
-```
+- 🚀 **Simple Integration** - Easy to integrate with Fiber applications
+- 🔐 **JWT Support** - Built-in JWT token authentication
+- 🎯 **Role-Based Access Control** - Fine-grained RBAC support
+- 🔌 **Custom Adapter** - Flexible adapter system for various storage backends
+- 📦 **MongoDB Support** - Ready-to-use MongoDB adapter
+- ⚡ **High Performance** - Optimized for speed and efficiency
+
+## 📦 Installation
+
+```shell
 go get github.com/prongbang/fiber-casbinrest
 ```
 
-## Config
+## 🚀 Quick Start
 
-- model.conf
+### 1. Configure Casbin Model
 
-```editorconfig
+Create `model.conf`:
+
+```ini
 [request_definition]
 r = sub, obj, act
 
@@ -32,7 +42,9 @@ e = some(where (p.eft == allow))
 m = r.sub == p.sub && (keyMatch(r.obj, p.obj) || keyMatch2(r.obj, p.obj)) && (r.act == p.act || regexMatch(r.act, p.act))
 ```
 
-- support policy
+### 2. Define Policies
+
+Example policies:
 
 ```
 p, admin, /user/*, (GET)|(POST)
@@ -40,172 +52,166 @@ p, anonymous, /login, (GET)
 p, admin, /admin/user/:id, (GET)|(POST)
 ```
 
-## JWT
+### 3. Implement in Your Application
 
-```
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyLCJyb2xlcyI6WyJBRE1JTiJdfQ.oW8uC8uyL4nZSjcDGRkW3ZHoEoHShPD7ft0cppgvQe4
+```go
+import (
+    "github.com/casbin/casbin/v2"
+    "github.com/gofiber/fiber/v2"
+    fibercasbinrest "github.com/prongbang/fiber-casbinrest"
+    "log"
+)
+
+func main() {
+    e, _ := casbin.NewEnforcer("auth_model.conf", "policy.csv")
+    
+    app := fiber.New()
+    app.Use(fibercasbinrest.NewDefault(e, "secret"))
+    
+    app.Get("/admin/user/:id", func(c *fiber.Ctx) error {
+        return c.SendString("Hello, Admin! 👋")
+    })
+    
+    log.Fatal(app.Listen(":3000"))
+}
 ```
 
-- payload
+## 🔑 JWT Authentication
+
+The middleware supports JWT tokens with role claims:
 
 ```json
 {
   "sub": "1234567890",
   "name": "John Doe",
   "iat": 1516239022,
-  "roles": [
-    "ADMIN"
-  ]
+  "roles": ["ADMIN"]
 }
 ```
 
-## Usage with File and JWT
-
-```go
-import (
-	"github.com/casbin/casbin/v2"
-	"github.com/gofiber/fiber/v2"
-	fibercasbinrest "github.com/prongbang/fiber-casbinrest"
-	"log"
-)
-
-func main() {
-    e, _ := casbin.NewEnforcer("example/auth_model.conf", "example/policy.csv")
-    
-    app := fiber.New()
-    app.Use(fibercasbinrest.NewDefault(e, "secret"))
-    
-    app.Post("/admin", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, World 👋!")
-    })
-    
-    app.Get("/admin/user/:id", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, User 👋!")
-    })
-    
-    app.Get("/manage/:id", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, Manage 👋!")
-    })
-    
-    app.Get("/login", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, login 👋!")
-    })
-    
-    log.Fatal(app.Listen(":3000"))
-}
+Example JWT token:
+```
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyLCJyb2xlcyI6WyJBRE1JTiJdfQ.oW8uC8uyL4nZSjcDGRkW3ZHoEoHShPD7ft0cppgvQe4
 ```
 
-## Usage with Custom adapter and JWT
+## 🛠️ Advanced Usage
+
+### Custom Adapter
+
+Create your own adapter for different storage backends:
 
 ```go
-import (
-	"github.com/casbin/casbin/v2"
-	"github.com/gofiber/fiber/v2"
-	fibercasbinrest "github.com/prongbang/fiber-casbinrest"
-	"log"
-)
-
-type redisAdapter struct {
-}
+type redisAdapter struct {}
 
 func NewRedisAdapter() fibercasbinrest.Adapter {
-	return &redisAdapter{}
+    return &redisAdapter{}
 }
 
-const mockAdminToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
-
 func (r *redisAdapter) GetRoleByToken(reqToken string) ([]string, error) {
-    // Validate example not use on production
-	role := "anonymous"
-	if reqToken == mockAdminToken {
-		role = "admin"
-	} else if reqToken == "TOKEN_DBA" {
-		role = "dba"
-	}
-	return []string{role}, nil
+    // Implement your token validation and role retrieval logic
+    if reqToken == "ADMIN_TOKEN" {
+        return []string{"admin"}, nil
+    }
+    return []string{"anonymous"}, nil
 }
 
 func main() {
     adapter := NewRedisAdapter()
-    e, _ := casbin.NewEnforcer("example/auth_model.conf", "example/policy.csv")
+    e, _ := casbin.NewEnforcer("auth_model.conf", "policy.csv")
     
     app := fiber.New()
     app.Use(fibercasbinrest.New(e, adapter))
     
-    app.Post("/admin", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, World 👋!")
-    })
-    
     app.Get("/admin/user/:id", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, User 👋!")
-    })
-    
-    app.Get("/manage/:id", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, Manage 👋!")
-    })
-    
-    app.Get("/login", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, login 👋!")
+        return c.SendString("Hello, Admin! 👋")
     })
     
     log.Fatal(app.Listen(":3000"))
 }
 ```
 
-## Usage with MongoDB
+### MongoDB Integration
+
+Use MongoDB as your policy storage:
 
 ```go
 import (
-	"github.com/casbin/casbin/v2"
-	mongodbadapter "github.com/casbin/mongodb-adapter/v3"
-	"github.com/gofiber/fiber/v2"
-	fibercasbinrest "github.com/prongbang/fiber-casbinrest"
-	"log"
+    mongodbadapter "github.com/casbin/mongodb-adapter/v3"
 )
 
 func main() {
     a, _ := mongodbadapter.NewAdapter("127.0.0.1:27017")
     e, _ := casbin.NewEnforcer("model.conf", a)
     
-    // Modify the policy.
+    // Add policies
     _, _ = e.AddPolicy("anonymous", "/login", "GET")
     _, _ = e.AddPolicy("admin", "/admin", "(GET)|(POST)")
     _, _ = e.AddPolicy("admin", "/admin/user/:id", "GET")
-    _, _ = e.AddPolicy("admin", "/manage/*", "GET")
     
-    // Save the policy back to DB.
+    // Save and load policies
     _ = e.SavePolicy()
-    
-    // Load the policy from DB.
     _ = e.LoadPolicy()
     
     app := fiber.New()
     app.Use(fibercasbinrest.NewDefault(e, "secret"))
     
-    app.Post("/admin", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, World 👋!")
-    })
-    
     app.Get("/admin/user/:id", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, User 👋!")
-    })
-    
-    app.Get("/manage/:id", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, Manage 👋!")
-    })
-    
-    app.Get("/login", func(c *fiber.Ctx) error {
-        return c.SendString("Hello, login 👋!")
+        return c.SendString("Hello, Admin! 👋")
     })
     
     log.Fatal(app.Listen(":3000"))
 }
 ```
 
-### Functions in matchers
+## 📚 API Reference
 
-- https://casbin.org/docs/en/function#how-to-add-a-customized-function
+### Middleware Functions
 
-### Editor
+| Function | Description |
+|----------|-------------|
+| `NewDefault(e *casbin.Enforcer, secret string)` | Creates middleware with default JWT configuration |
+| `New(e *casbin.Enforcer, adapter Adapter)` | Creates middleware with custom adapter |
 
-- https://casbin.org/editor/
+### Adapter Interface
+
+```go
+type Adapter interface {
+    GetRoleByToken(reqToken string) ([]string, error)
+}
+```
+
+## 🔧 Configuration Options
+
+### Supported Matcher Functions
+
+- `keyMatch`: URL path matching
+- `keyMatch2`: URL path matching with wildcard support
+- `regexMatch`: Regular expression matching
+
+For more matcher functions, visit: [Casbin Functions](https://casbin.org/docs/en/function)
+
+## 🧪 Testing Your Policies
+
+Use the [Casbin Editor](https://casbin.org/editor/) to test and validate your policies online.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit issues and pull requests.
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 💖 Support
+
+If you find this library helpful, please consider buying me a coffee:
+
+[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/prongbang)
+
+## 🔗 Related Projects
+
+- [Casbin](https://github.com/casbin/casbin) - Authorization library
+- [Fiber](https://github.com/gofiber/fiber) - Express-inspired web framework
+- [MongoDB Adapter](https://github.com/casbin/mongodb-adapter) - MongoDB storage adapter for Casbin
+
+---
